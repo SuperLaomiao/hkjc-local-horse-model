@@ -48,6 +48,29 @@ describe('official abandoned race lifecycle', () => {
     assert.deepEqual(result.errors, []);
   });
 
+  it('verifies official archived abandonment without accepting lookalike URLs or mismatched races', async () => {
+    const url = 'https://racing.hkjc.com/en-us/local/information/archive/localresults?racedate=2026/11/14&racecourse=ST&RaceNo=6';
+    const read = (responseURL, html = abandonedHtml()) => fetchLocalResultRace({
+      ...context, fetchImpl: async () => ({ ok: true, url: responseURL, text: async () => html }),
+    });
+    const invalidURLs = [
+      url.replace('racing.hkjc.com/', 'racing.hkjc.com.example.com/'),
+      url.replace('/archive/localresults', '/other/localresults'),
+      url.replace('https:', 'http:'),
+      url.replace('2026/11/14', '2026/11/11'),
+      url.replace('racecourse=ST', 'racecourse=HV'),
+      url.replace('RaceNo=6', 'RaceNo=7'),
+      url + '&raceNo=6',
+    ];
+    for (const invalidURL of invalidURLs) {
+      await assert.rejects(read(invalidURL), /response URL identity mismatch/);
+    }
+    await assert.rejects(read(url, abandonedHtml({ raceNo: 7 })), /identity mismatch/);
+    await assert.rejects(read(url, abandonedHtml({ refund: false })), /conflicting refund evidence/);
+    const race = await read(url);
+    assert.equal(projectAbandonedRace(race).terminalEvidence.url, url);
+  });
+
   it('persists cancellation idempotently and prevents stale cards or normal rows from resurrecting it', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'hkjc-abandoned-'));
     try {

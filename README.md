@@ -352,6 +352,12 @@ deployed dashboard hash. A release is blocked if settled coverage regresses or
 an already-published future meeting disappears unexpectedly. The local SQLite
 database and private research evidence are never uploaded.
 
+HKJC may redirect older local results from its current results page to its
+official archive. The fetcher accepts either exact HKJC results path and
+requires the same date, venue and race number in the final URL. An archive
+redirect does not change the settlement or abandonment evidence required for
+publication.
+
 The v3 release manifest tracks exact upcoming race IDs and settlement IDs from
 the public dashboard's recent official results. A race can leave the upcoming
 list only with its matching settled result and sufficient settled-count growth;
