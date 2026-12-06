@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { parseFixtureHtml, parseLocalResultHtml } from '../src/hkjc-parser.js';
+import { fetchLocalResultRace, parseFixtureHtml, parseLocalResultHtml } from '../src/hkjc-parser.js';
 
 describe('HKJC result parser safeguards', () => {
   it('parses official dividend rows with repeated pool labels omitted by rowspan', () => {
@@ -34,6 +34,18 @@ describe('HKJC result parser safeguards', () => {
     assert.deepEqual(parsed.dividends.trio, [
       { pool: 'TRIO', combination: [3, 7, 10], dividendPer10: 1523 },
     ]);
+  });
+
+  it('reads settled results and dividends redirected to the official archive', async () => {
+    const context = { date: '2026-09-06', racecourse: 'ST', raceNo: 1 };
+    const url = 'https://racing.hkjc.com/en-us/local/information/archive/localresults?racedate=2026/09/06&racecourse=ST&RaceNo=1';
+    const fetchImpl = async () => ({
+      ok: true, url, text: async () => resultHtml({ date: '2026/09/06', raceNo: 1, dividends: true }),
+    });
+    const result = await fetchLocalResultRace({ ...context, fetchImpl });
+    assert.equal(result.raceId, '2026-09-06-ST-1');
+    assert.equal(result.runners.length, 1);
+    assert.equal(result.dividends.win[0].dividendPer10, 82);
   });
 
   it('rejects a fallback result page when the actual meeting date differs from the requested date', () => {

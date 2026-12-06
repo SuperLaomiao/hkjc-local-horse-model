@@ -1,6 +1,11 @@
 // Public-safe evidence for an official race-level abandonment, never a betting ledger.
 export const ABANDONED_EVIDENCE_VERSION = 'hkjc-abandoned-refund-v1';
 
+const OFFICIAL_RESULT_PATHS = new Set([
+  '/en-us/local/information/localresults',
+  '/en-us/local/information/archive/localresults',
+]);
+
 export function projectAbandonedRace(race) {
   const evidence = race?.terminalEvidence;
   if (race?.status !== 'abandoned' || evidence?.version !== ABANDONED_EVIDENCE_VERSION
@@ -37,7 +42,7 @@ export function officialResultIdentity(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.hostname !== 'racing.hkjc.com' || url.port
-      || url.username || url.password || url.hash || url.pathname !== '/en-us/local/information/localresults') return null;
+      || url.username || url.password || url.hash || !OFFICIAL_RESULT_PATHS.has(url.pathname)) return null;
     const params = new Map();
     for (const [key, item] of url.searchParams) {
       const lower = key.toLowerCase();
